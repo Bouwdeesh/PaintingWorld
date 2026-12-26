@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Begehbare Gemäldewelt</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   canvas { display: block; touch-action: none; }
   #hud {
     position: fixed; top: 12px; left: 12px; color: #fff;
@@ -100,25 +100,28 @@ window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
 window.addEventListener('keyup',   e => { keys[e.key.toLowerCase()] = false; });
 
 const touch = { active: false, id: null, sx: 0, sy: 0 };
-canvas.addEventListener('touchstart', e => {
-  e.preventDefault();
-  const t = e.changedTouches[0];
-  touch.active = true; touch.id = t.identifier;
-  touch.sx = t.clientX; touch.sy = t.clientY;
-}, { passive: false });
-canvas.addEventListener('touchmove', e => {
-  e.preventDefault();
-  for (const t of e.changedTouches) {
-    if (t.identifier === touch.id) { touch.sx = t.clientX; touch.sy = t.clientY; }
-  }
-}, { passive: false });
-function endTouch(e) {
-  for (const t of e.changedTouches) {
-    if (t.identifier === touch.id) { touch.active = false; touch.id = null; }
-  }
+function touchStart(id, x, y) { touch.active = true; touch.id = id; touch.sx = x; touch.sy = y; }
+function touchMove(id, x, y) { if (touch.active && id === touch.id) { touch.sx = x; touch.sy = y; } }
+function touchEnd(id) { if (id === touch.id) { touch.active = false; touch.id = null; } }
+window.addEventListener('contextmenu', e => e.preventDefault());
+if (window.PointerEvent) {
+  window.addEventListener('pointerdown', e => { touchStart(e.pointerId, e.clientX, e.clientY); });
+  window.addEventListener('pointermove', e => { touchMove(e.pointerId, e.clientX, e.clientY); });
+  window.addEventListener('pointerup', e => touchEnd(e.pointerId));
+  window.addEventListener('pointercancel', e => touchEnd(e.pointerId));
+} else {
+  window.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    touchStart(t.identifier, t.clientX, t.clientY);
+  }, { passive: false });
+  window.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) touchMove(t.identifier, t.clientX, t.clientY);
+  }, { passive: false });
+  window.addEventListener('touchend', e => { for (const t of e.changedTouches) touchEnd(t.identifier); });
+  window.addEventListener('touchcancel', e => { for (const t of e.changedTouches) touchEnd(t.identifier); });
 }
-canvas.addEventListener('touchend', endTouch);
-canvas.addEventListener('touchcancel', endTouch);
 
 /* ---------- Malstil: Impressionismus (Monet) ---------- */
 function paintMonet(g, w, h) {
