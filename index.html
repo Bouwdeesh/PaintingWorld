@@ -6,7 +6,7 @@
 <title>Begehbare Gemäldewelt</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
-  canvas { display: block; }
+  canvas { display: block; touch-action: none; }
   #hud {
     position: fixed; top: 12px; left: 12px; color: #fff;
     font-family: Georgia, 'Times New Roman', serif; font-size: 18px;
@@ -98,6 +98,27 @@ const player = { x: AREA_W / 2, y: AREA_H / 2, r: 16, speed: 260, bob: 0 };
 const keys = {};
 window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
 window.addEventListener('keyup',   e => { keys[e.key.toLowerCase()] = false; });
+
+const touch = { active: false, id: null, sx: 0, sy: 0 };
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  touch.active = true; touch.id = t.identifier;
+  touch.sx = t.clientX; touch.sy = t.clientY;
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === touch.id) { touch.sx = t.clientX; touch.sy = t.clientY; }
+  }
+}, { passive: false });
+function endTouch(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === touch.id) { touch.active = false; touch.id = null; }
+  }
+}
+canvas.addEventListener('touchend', endTouch);
+canvas.addEventListener('touchcancel', endTouch);
 
 /* ---------- Malstil: Impressionismus (Monet) ---------- */
 function paintMonet(g, w, h) {
@@ -392,12 +413,21 @@ function draw() {
   ctx.lineWidth = 3; ctx.strokeStyle = '#f2e9d8'; ctx.stroke();
   ctx.fillStyle = '#f2e9d8';
   ctx.beginPath(); ctx.arc(px - 5, py - 4, 3, 0, Math.PI * 2); ctx.arc(px + 5, py - 4, 3, 0, Math.PI * 2); ctx.fill();
+  if (touch.active) {
+    ctx.beginPath(); ctx.arc(px, py, 44, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.stroke();
+    const tx = touch.sx - px, ty = touch.sy - py;
+    const d = Math.hypot(tx, ty), k = d > 44 ? 44 / d : 1;
+    ctx.beginPath(); ctx.arc(px + tx * k, py + ty * k, 18, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
+  }
   let current = '';
   for (const a of areaDefs) {
     if (player.x >= a.x && player.x < a.x + AREA_W && player.y >= a.y && player.y < a.y + AREA_H) current = a.name;
   }
   document.getElementById('hud').innerHTML =
-    '<b>' + current + '</b><br><span class="hint">WASD / Pfeiltasten bewegen · durch die goldenen Tore in den nächsten Bereich gehen</span>';
+    '<b>' + current + '</b><br><span class="hint">WASD / Pfeiltasten oder Touch (antippen & halten) bewegen · durch die goldenen Tore in den nächsten Bereich gehen</span>';
 }
 
 let last = performance.now();
@@ -409,6 +439,11 @@ function frame(now) {
   if (keys['s'] || keys['arrowdown']) dy += 1;
   if (keys['a'] || keys['arrowleft']) dx -= 1;
   if (keys['d'] || keys['arrowright']) dx += 1;
+  if (touch.active) {
+    const tx = touch.sx - (player.x - cam.x), ty = touch.sy - (player.y - cam.y);
+    const dist = Math.hypot(tx, ty);
+    if (dist > 12) { dx += tx / dist; dy += ty / dist; }
+  }
   if (dx || dy) {
     const l = Math.hypot(dx, dy);
     dx /= l; dy /= l;

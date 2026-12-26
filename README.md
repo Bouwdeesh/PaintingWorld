@@ -13,4 +13,4 @@ Eine begehbare Canvas-Welt im Browser: 4 Bereiche, die wie Gemälde gestaltet si
 
 ## Steuerung
 
-WASD oder Pfeiltasten bewegen. Durch die goldenen Tore gelangst du in den nächsten Bereich.
+WASD oder Pfeiltasten bewegen – auf Touchscreens antippen und halten (virtueller Joystick), der Spieler läuft in diese Richtung. Durch die goldenen Tore gelangst du in den nächsten Bereich.
